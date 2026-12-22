@@ -1,88 +1,111 @@
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
+const display = document.getElementById("display");
+const buttons = document.querySelectorAll(".buttons button");
+
+let currentInput = "0";
+let firstValue = null;
+let operator = null;
+let waitingForSecondValue = false;
+
+function updateDisplay() {
+    display.value = currentInput;
 }
 
-body {
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: linear-gradient(135deg, #0f172a, #334155);
-}
+function calculate() {
+    const secondValue = parseFloat(currentInput);
 
-.calculator {
-    width: 350px;
-    padding: 25px;
-    background: #1e293b;
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-}
-
-h1 {
-    color: white;
-    text-align: center;
-    margin-bottom: 20px;
-}
-
-#display {
-    width: 100%;
-    height: 70px;
-    margin-bottom: 20px;
-    padding: 15px;
-    border: none;
-    border-radius: 10px;
-    background: #0f172a;
-    color: #38bdf8;
-    font-size: 30px;
-    text-align: right;
-}
-
-.buttons {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-}
-
-button {
-    height: 60px;
-    border: none;
-    border-radius: 10px;
-    background: #334155;
-    color: white;
-    font-size: 20px;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-button:hover {
-    background: #475569;
-}
-
-.operator {
-    background: #0e7490;
-}
-
-.clear, .delete {
-    background: #dc2626;
-}
-
-.equal {
-    background: #16a34a;
-    grid-row: span 2;
-    height: auto;
-}
-
-.zero {
-    grid-column: span 2;
-}
-
-@media (max-width: 400px) {
-    .calculator {
-        width: 90%;
-        padding: 18px;
+    if (firstValue === null || operator === null) {
+        return;
     }
+
+    let result;
+
+    switch (operator) {
+        case "+":
+            result = firstValue + secondValue;
+            break;
+
+        case "−":
+            result = firstValue - secondValue;
+            break;
+
+        case "×":
+            result = firstValue * secondValue;
+            break;
+
+        case "÷":
+            if (secondValue === 0) {
+                currentInput = "Cannot divide by zero";
+                firstValue = null;
+                operator = null;
+                updateDisplay();
+                return;
+            }
+            result = firstValue / secondValue;
+            break;
+    }
+
+    currentInput = String(Number(result.toFixed(8)));
+    firstValue = null;
+    operator = null;
+    waitingForSecondValue = true;
+    updateDisplay();
 }
+
+function handleButton(value) {
+    if (value >= "0" && value <= "9") {
+        if (currentInput === "0" || waitingForSecondValue) {
+            currentInput = value;
+            waitingForSecondValue = false;
+        } else {
+            currentInput += value;
+        }
+    }
+
+    else if (value === ".") {
+        if (waitingForSecondValue) {
+            currentInput = "0.";
+            waitingForSecondValue = false;
+        } else if (!currentInput.includes(".")) {
+            currentInput += ".";
+        }
+    }
+
+    else if (value === "C") {
+        currentInput = "0";
+        firstValue = null;
+        operator = null;
+        waitingForSecondValue = false;
+    }
+
+    else if (value === "DEL") {
+        if (waitingForSecondValue) {
+            currentInput = "0";
+            waitingForSecondValue = false;
+        } else {
+            currentInput = currentInput.slice(0, -1) || "0";
+        }
+    }
+
+    else if (["+", "−", "×", "÷"].includes(value)) {
+        if (operator !== null && !waitingForSecondValue) {
+            calculate();
+        }
+
+        firstValue = parseFloat(currentInput);
+        operator = value;
+        waitingForSecondValue = true;
+    }
+
+    else if (value === "=") {
+        calculate();
+    }
+
+    updateDisplay();
+}
+
+buttons.forEach(function(button) {
+    button.addEventListener("click", function() {
+        handleButton(button.textContent.trim());
+    });
+});
